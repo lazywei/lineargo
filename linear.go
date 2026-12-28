@@ -4,6 +4,7 @@ package lineargo
 #cgo LDFLAGS: -llinear
 #include <linear.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "helper.h"
 */
 import "C"
@@ -11,6 +12,7 @@ import "C"
 import (
 	"errors"
 	"fmt"
+	"unsafe"
 
 	"github.com/gonum/matrix/mat64"
 )
@@ -146,7 +148,9 @@ func Accuracy(y_true, y_pred *mat64.Dense) float64 {
 }
 
 func SaveModel(model *Model, filename string) {
-	rtn := C.save_model(C.CString(filename), model.cModel)
+	path := C.CString(filename)
+	defer C.free(unsafe.Pointer(path))
+	rtn := C.save_model(path, model.cModel)
 	if int(rtn) != 0 {
 		errStr := fmt.Sprintf("Error Code `%v` when trying to save model", int(rtn))
 		fmt.Println(errStr)
@@ -155,7 +159,9 @@ func SaveModel(model *Model, filename string) {
 }
 
 func LoadModel(filename string) *Model {
-	model := C.load_model(C.CString(filename))
+	path := C.CString(filename)
+	defer C.free(unsafe.Pointer(path))
+	model := C.load_model(path)
 	if model == nil {
 		errStr := fmt.Sprintf("Can't load model from %v", filename)
 		panic(errors.New(errStr))
